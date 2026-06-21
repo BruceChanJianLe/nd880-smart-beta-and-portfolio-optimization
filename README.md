@@ -4,7 +4,8 @@ Part 1 weights stocks by dividend yield (_an alternative-weighting smart-beta ET
 solves a convex optimization that minimizes portfolio variance while staying close to the
 index (_a minimum-volatility ETF_). The dataset is end-of-day data from Quotemedia.  
 
-> Conclusion: I learned the two main ways to build a smart-beta fund, re-weighting an
+> Conclusion:  
+I learned the two main ways to build a smart-beta fund, re-weighting an
 > index by a fundamental signal versus optimizing weights directly, and how to express
 > index-tracking as a convex objective that trades portfolio variance against distance
 > from the benchmark. Furthermore, I judged a portfolio not just by returns but by its
@@ -13,35 +14,52 @@ index (_a minimum-volatility ETF_). The dataset is end-of-day data from Quotemed
 ## What it does
 
 **Part 1: Smart Beta Portfolio (dividend-weighted)**  
-1. **Simulated index**: build a market-cap-style benchmark by weighting stocks on daily dollar volume (`generate_dollar_volume_weights`).  
-2. **Dividend weighting**: weight the ETF by each stock's total dividend yield over time (`calculate_dividend_weights`).  
-3. **Returns**: compute per-stock returns and roll them up into index/ETF returns (`generate_returns`, `generate_weighted_returns`).  
-4. **Performance vs. index**: cumulative returns and the annualized **tracking error** between ETF and benchmark (`calculate_cumulative_returns`, `tracking_error`).  
+1. **Simulated index**:  
+Build a market-cap-style benchmark by weighting stocks on daily dollar volume (`generate_dollar_volume_weights`).  
+1. **Dividend weighting**:  
+Weight the ETF by each stock's total dividend yield over time (`calculate_dividend_weights`).  
+1. **Returns**:  
+Compute per-stock returns and roll them up into index/ETF returns (`generate_returns`, `generate_weighted_returns`).  
+1. **Performance vs. index**:  
+Cumulative returns and the annualized **tracking error** between ETF and benchmark (`calculate_cumulative_returns`, `tracking_error`).  
 
 **Part 2: Portfolio Optimization (minimum-volatility)**  
-5. **Covariance**: estimate the covariance matrix of returns for the portfolio variance (`get_covariance_returns`).  
-6. **Convex optimization**: with cvxpy, minimize `xᵀPx + λ‖x − index‖₂` subject to long-only, fully-invested weights, balancing low variance against tracking the index (`get_optimal_weights`).  
-7. **Rebalancing**: re-optimize on a rolling look-back window every *n* days (`rebalance_portfolio`).  
-8. **Turnover cost**: measure the annualized portfolio turnover from rebalancing (`get_portfolio_turnover`).  
+1. **Covariance**:  
+Estimate the covariance matrix of returns for the portfolio variance (`get_covariance_returns`).  
+1. **Convex optimization**:  
+With cvxpy, minimize `xᵀPx + λ‖x − index‖₂` subject to long-only, fully-invested weights, balancing low variance against tracking the index (`get_optimal_weights`).  
+1. **Rebalancing**:  
+Re-optimize on a rolling look-back window every *n* days (`rebalance_portfolio`).  
+1. **Turnover cost**:  
+Measure the annualized portfolio turnover from rebalancing (`get_portfolio_turnover`).  
 
-## Selected results
+The headline numbers the notebook produces, on the large dollar-volume universe:
 
-All charts are interactive **Plotly** figures saved under [`graphs/`](graphs), open the
-HTML files in a browser to zoom, pan, and hover.
+| Portfolio | How it's built | Annualized tracking error vs. index |
+| --- | --- | --- |
+| Part 1:  dividend-weighted ETF | re-weight the index by total dividend yield | **0.102** |
+| Part 2:  optimized min-variance ETF | convex optimization, single set of weights (λ = 2.0) | **0.058** |
 
-**Index vs. ETF weights**: the dollar-volume index weights ([`IndexWeights.html`](graphs/IndexWeights.html))
-and the dividend-weighted ETF weights ([`ETFWeights.html`](graphs/ETFWeights.html)), each
-shown as a ticker-by-date heatmap so you can see where the two weighting schemes diverge.
+**Optimization tracks the index almost twice as tightly.** Choosing weights by minimizing
+`xᵀPx + λ‖x − index‖₂` roughly halves the tracking error of the simple dividend-weighting
+scheme (0.058 vs. 0.102), the optimizer trades a little distance from the index for a
+large drop in variance.
 
-**Returns**: per-stock closing returns ([`CloseReturns.html`](graphs/CloseReturns.html))
-and the weighted index ([`IndexReturns.html`](graphs/IndexReturns.html)) and ETF
-([`ETFReturns.html`](graphs/ETFReturns.html)) returns as heatmaps, used to compare
-performance and read off the tracking error.
+**That tighter tracking isn't free.** Rebalancing the optimized portfolio every 5 days on
+a 250-day rolling look-back window gives an **annualized turnover of ≈16.7×**, i.e. the
+portfolio is effectively traded over sixteen times a year, so transaction costs would eat
+into the benefit. The notebook makes the variance-vs-tracking-vs-turnover trade-off
+explicit rather than just reporting a return.
 
-**Covariance structure**: the return covariance/correlation matrix rendered with
-dendrograms ([`CovarianceReturnsCorrelationMatrix.html`](graphs/CovarianceReturnsCorrelationMatrix.html)),
-surfacing clusters of stocks that move together, the structure the optimizer exploits to
-minimize variance.
+Supporting charts (interactive **Plotly** figures under [`graphs/`](graphs), open the
+HTML in a browser to zoom, pan, and hover (though I find them somewhat difficult to read at times):
+
+- **Index vs. ETF weights**:  
+Ticker-by-date heatmaps showing where the two weighting schemes diverge ([`IndexWeights.html`](graphs/IndexWeights.html), [`ETFWeights.html`](graphs/ETFWeights.html)).
+- **Returns**:  
+Per-stock and weighted index/ETF return heatmaps ([`CloseReturns.html`](graphs/CloseReturns.html), [`IndexReturns.html`](graphs/IndexReturns.html), [`ETFReturns.html`](graphs/ETFReturns.html)).
+- **Covariance structure**:  
+The return correlation matrix with dendrograms, surfacing clusters of stocks that move together, the structure the optimizer exploits ([`CovarianceReturnsCorrelationMatrix.html`](graphs/CovarianceReturnsCorrelationMatrix.html)).
 
 ## Run it
 
